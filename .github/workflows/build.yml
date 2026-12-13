@@ -1,0 +1,33 @@
+name: Build NRO
+
+on:
+  push:
+    branches: [ master, main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust nightly
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2023-05-01
+          components: rust-src
+
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y switch-tools
+          cargo install cargo-xbuild
+
+      - name: Build .nro
+        run: |
+          cargo xbuild --target aarch64-skyline-switch.json --release
+          elf2nro target/aarch64-skyline-switch/release/libskyline_rs_template.so libauto_parry.nro
+
+      - name: Upload NRO
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto_parry_nro
+          path: libauto_parry.nro
